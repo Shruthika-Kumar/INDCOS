@@ -1,0 +1,3 @@
+"workerId","name","date","timeIn","timeOut","status","remarks"
+1,"Worker 1","2025-08-02","6:58:13 pm","6:58:25 pm","Present",""
+2,"Worker 2","2025-08-02","6:58:19 pm","","Present",""

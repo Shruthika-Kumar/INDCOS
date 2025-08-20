@@ -1,0 +1,160 @@
+// backend/prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Worker {
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String?
+  wageRate  Float    // hourly wage
+  email     String?  // email for notifications
+  phone     String?
+  shift     String?
+  status    String?
+  joinDate  DateTime?
+  performance Int?
+  leaveBalance Int?
+  attendance Attendance[]
+  wage      Wage[]
+  collections LeafCollection[]
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  worker    Worker   @relation(fields: [workerId], references: [id])
+  workerId  Int
+  date      DateTime
+  timeIn    DateTime?
+  timeOut   DateTime?
+  status    String   // Present, Absent, Late, etc.
+  remarks   String?
+}
+
+model Wage {
+  id         Int      @id @default(autoincrement())
+  worker     Worker   @relation(fields: [workerId], references: [id])
+  workerId   Int
+  date       DateTime
+  hoursWorked Float
+  wage        Float
+  overtime    Float?
+  deductions  Float?
+  totalPay    Float
+}
+
+model Field {
+  id          Int      @id @default(autoincrement())
+  name        String   // Field A, Field B, etc.
+  location    String?
+  area        Float?   // in acres
+  status      String   @default("active") // active, inactive
+  collections LeafCollection[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Batch {
+  id          Int      @id @default(autoincrement())
+  name        String   // B001, B002, etc.
+  description String?
+  status      String   @default("active") // active, completed, cancelled
+  collections LeafCollection[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model LeafCollection {
+  id          Int      @id @default(autoincrement())
+  worker      Worker   @relation(fields: [workerId], references: [id])
+  workerId    Int
+  field       Field    @relation(fields: [fieldId], references: [id])
+  fieldId     Int
+  batch       Batch    @relation(fields: [batchId], references: [id])
+  batchId     Int
+  weight      Float    // in kg
+  quality     String?  // excellent, good, average, poor
+  notes       String?
+  collectedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// Inventory item catalog for materials and packaging
+model InventoryItem {
+  id        Int             @id @default(autoincrement())
+  name      String
+  category  String?
+  unit      String          // e.g., kg, liters, pieces
+  stock     Float           @default(0)
+  minLevel  Float           @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  movements StockMovement[]
+}
+
+/// Movements adjust stock levels (in/out)
+model StockMovement {
+  id        Int           @id @default(autoincrement())
+  item      InventoryItem @relation(fields: [itemId], references: [id])
+  itemId    Int
+  type      String        // 'in' or 'out'
+  quantity  Float
+  note      String?
+  createdAt DateTime      @default(now())
+}
+
+// Procurement & Vendors
+model Vendor {
+  id           Int       @id @default(autoincrement())
+  name         String
+  category     String?
+  rating       Float?
+  deliveryTime String?
+  reliability  Int?
+  contact      String?
+  email        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id        Int      @id @default(autoincrement())
+  poNumber  String   @unique
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  vendorId  Int
+  itemName  String
+  quantity  Int
+  value     Float
+  status    String   // pending, shipped, delivered, cancelled
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BudgetLine {
+  id        Int      @id @default(autoincrement())
+  month     DateTime // first day of month
+  allocated Float
+  spent     Float    @default(0)
+  category  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Calendar events for scheduling
+model CalendarEvent {
+  id        Int      @id @default(autoincrement())
+  title     String
+  type      String?
+  startsAt  DateTime
+  location  String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
